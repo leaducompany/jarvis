@@ -1019,7 +1019,14 @@ function mergeLead(p,region,spec){
   if(!p||typeof p.name!=='string'||!p.name.trim())return null;
   const c=v=>typeof v==='string'?v.trim():'';
   const d={name:c(p.name),region:c(p.region)||region,spec:c(p.spec)||spec,address:c(p.address),phone:c(p.phone),homepage:safeUrl(p.homepage),email:/@/.test(c(p.email))?c(p.email):'',instagram:c(p.instagram),blog:safeUrl(p.blog),youtube:safeUrl(p.youtube),doctor:c(p.doctor),note:c(p.note),sourceUrl:safeUrl(p.src||p.sourceUrl)};
-  const ex=leads.find(l=>norm(l.name)===norm(d.name)&&(!l.region||!d.region||norm(l.region).slice(0,2)===norm(d.region).slice(0,2)));
+  const sameRegion=l=>!l.region||!d.region||norm(l.region).slice(0,2)===norm(d.region).slice(0,2);
+  const tel=v=>{const n=String(v||'').replace(/\D/g,'');return n.length>=9&&!/^1[5-8]\d\d/.test(n)?n:'';};
+  const site=v=>String(v||'').toLowerCase().replace(/^https?:\/\//,'').replace(/^(www|m)\./,'').replace(/[?#].*$/,'').replace(/\/+$/,'');
+  const head=v=>norm(v).slice(0,2);
+  const gu=v=>String(v||'').trim().split(/\s+/)[1]||'';
+  const branch=v=>(String(v||'').trim().match(/(\S+점)$/)||[])[1]||'';
+  const sameSpot=l=>(!gu(l.region)||!gu(d.region)||gu(l.region)===gu(d.region))&&(!branch(l.name)||!branch(d.name)||branch(l.name)===branch(d.name));
+  const ex=leads.find(l=>sameRegion(l)&&(norm(l.name)===norm(d.name)||(tel(d.phone)&&tel(l.phone)===tel(d.phone))||(site(d.homepage)&&site(l.homepage)===site(d.homepage)&&head(l.name)===head(d.name)&&sameSpot(l))));
   if(ex){for(const k of ['address','phone','homepage','email','instagram','blog','youtube','doctor','note','sourceUrl'])if(!ex[k]&&d[k])ex[k]=d[k];return null;}
   const l={id:uid(),...d,channels:[],createdAt:Date.now()};leads.unshift(l);return l;
 }
